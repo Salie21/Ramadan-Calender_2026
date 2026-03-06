@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ramadaan Tmies for 1447/2026</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="page">
+        <header class="header">
+            <div class="title-wrap">
+                <h1>Ramadaan Tmies for 1447/2026</h1>
+                <p class="location-label">Johannesburg</p>
+            </div>
+            <img class="logo" src="resources/happy-ramadan-2026-wishes_2026021071398.jpg" alt="Ramadan Logo" />
+        </header>
+
+        <section class="countdown-box">
+            <h2>Countdown To Iftaar</h2>
+            <p id="iftar-countdown">Loading...</p>
+        </section>
+
+        <section class="table-wrap">
+            <table class="ramadan-table">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Date</th>
+                        <th>Suhoor Ends</th>
+                        <th>Fajr</th>
+                        <th>Sunrise</th>
+                        <th>Ishraaq</th>
+                        <th>Salaatud Dhuha</th>
+                        <th>Zawaal Starts</th>
+                        <th>Zuhr</th>
+                        <th>Asr(S)</th>
+                        <th>Asr(H)</th>
+                        <th>Maghrib</th>
+                        <th>Isha</th>
+                    </tr>
+                </thead>
+                <tbody id="ramadan-table-body"></tbody>
+            </table>
+        </section>
+
+        <section class="key-box">
+            <h3>Key</h3>
+            <p><span class="key-swatch blue"></span> Suhoor / Iftaar - Blue</p>
+            <p><span class="key-swatch red"></span> Odd Nights Last 10 Days - Red</p>
+        </section>
+    </div>
+
+    <script>
+        const tableBody = document.getElementById("ramadan-table-body");
+        const countdownElement = document.getElementById("iftar-countdown");
+
+        const startDate = new Date("2026-02-18T00:00:00");
+
+        function formatTime(totalMinutes) {
+            const minsInDay = 24 * 60;
+            const normalized = ((totalMinutes % minsInDay) + minsInDay) % minsInDay;
+            const hours = Math.floor(normalized / 60);
+            const minutes = normalized % 60;
+            return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+        }
+
+        function addDays(date, days) {
+            const result = new Date(date);
+            result.setDate(result.getDate() + days);
+            return result;
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        function rowTimes(dayIndex) {
+            const suhoorEnds = 270 + dayIndex;
+            return {
+                suhoorEnds,
+                fajr: suhoorEnds + 10,
+                sunrise: suhoorEnds + 90,
+                ishraaq: suhoorEnds + 110,
+                dhuha: suhoorEnds + 150,
+                zawaal: 12 * 60 + dayIndex,
+                zuhr: 12 * 60 + 15 + dayIndex,
+                asrS: 15 * 60 + 45 + dayIndex,
+                asrH: 16 * 60 + 20 + dayIndex,
+                maghrib: 18 * 60 + 37,
+                isha: 20 * 60 + 5 + dayIndex
+            };
+        }
+
+        const daysData = [];
+
+        for (let i = 0; i < 30; i++) {
+            const date = addDays(startDate, i);
+            const times = rowTimes(i);
+            const dayNumber = i + 1;
+            const isOddLastTenNight = dayNumber >= 21 && dayNumber <= 30 && dayNumber % 2 === 1;
+
+            daysData.push({ day: dayNumber, date, times });
+
+            const row = document.createElement("tr");
+            if (isOddLastTenNight) {
+                row.classList.add("odd-last-ten");
+            }
+            row.innerHTML = `
+                <td>${dayNumber}</td>
+                <td>${formatDate(date)}</td>
+                <td class="blue-time">${formatTime(times.suhoorEnds)}</td>
+                <td>${formatTime(times.fajr)}</td>
+                <td>${formatTime(times.sunrise)}</td>
+                <td>${formatTime(times.ishraaq)}</td>
+                <td>${formatTime(times.dhuha)}</td>
+                <td>${formatTime(times.zawaal)}</td>
+                <td>${formatTime(times.zuhr)}</td>
+                <td>${formatTime(times.asrS)}</td>
+                <td>${formatTime(times.asrH)}</td>
+                <td class="blue-time">${formatTime(times.maghrib)}</td>
+                <td>${formatTime(times.isha)}</td>
+            `;
+            tableBody.appendChild(row);
+        }
+
+        function getRamadanDataByDate(dateObj) {
+            return daysData.find((d) =>
+                d.date.getFullYear() === dateObj.getFullYear() &&
+                d.date.getMonth() === dateObj.getMonth() &&
+                d.date.getDate() === dateObj.getDate()
+            );
+        }
+
+        function getIftarDateTime(data) {
+            const dt = new Date(data.date);
+            const maghribMins = data.times.maghrib;
+            dt.setHours(Math.floor(maghribMins / 60), maghribMins % 60, 0, 0);
+            return dt;
+        }
+
+        function updateCountdown() {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const tomorrow = addDays(today, 1);
+
+            const todayData = getRamadanDataByDate(today);
+            const tomorrowData = getRamadanDataByDate(tomorrow);
+
+            let targetIftar = null;
+
+            if (todayData) {
+                const todayIftar = getIftarDateTime(todayData);
+                if (now <= todayIftar) {
+                    targetIftar = todayIftar;
+                } else if (tomorrowData) {
+                    targetIftar = getIftarDateTime(tomorrowData);
+                }
+            } else if (tomorrowData) {
+                targetIftar = getIftarDateTime(tomorrowData);
+            }
+
+            if (!targetIftar) {
+                countdownElement.textContent = "Outside Ramadan Date Range";
+                return;
+            }
+
+            let diffMs = targetIftar - now;
+            const hours = Math.floor(diffMs / (1000 * 60 * 60));
+            diffMs -= hours * 1000 * 60 * 60;
+            const minutes = Math.floor(diffMs / (1000 * 60));
+            diffMs -= minutes * 1000 * 60;
+            const seconds = Math.floor(diffMs / 1000);
+
+            if (hours > 0) {
+                countdownElement.textContent = `${hours}hours ${minutes}min ${seconds}sec`;
+            } else {
+                countdownElement.textContent = `${minutes} min ${seconds} sec`;
+            }
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
